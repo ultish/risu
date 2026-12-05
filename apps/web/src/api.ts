@@ -1242,7 +1242,7 @@ export function savedValuationCsvUrl(id: number) {
   return `${BASE}/api/valuations/${id}/csv`;
 }
 
-export type EcosystemSibling = { url: string; up: boolean };
+export type EcosystemSibling = { url: string; link: string; up: boolean };
 
 export async function fetchEcosystemStatus() {
   return json<{ siblings: Record<"tanuki" | "kame", EcosystemSibling> }>(

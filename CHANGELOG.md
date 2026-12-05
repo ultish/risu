@@ -9,7 +9,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 - **Top nav bar ("hana")** on every page with links to risu, tanuki and kame and an up/down dot per sibling, refreshed every 30s. A down or slow sibling only shows a red dot and never affects risu.
-- **`GET /api/ecosystem-status`** reports whether tanuki and kame are up. It probes each sibling's health endpoint in parallel on every request (default `/api/health`, timeout default 1.5 s) and always returns 200: `{ siblings: { tanuki: { url, up }, kame: { url, up } } }`. Configure with `TANUKI_URL`, `KAME_URL` (defaults `http://tanuki.hana-server`, `http://kame.hana-server`), optional `TANUKI_HEALTH_PATH` / `KAME_HEALTH_PATH` and `ECOSYSTEM_PROBE_TIMEOUT_MS`. On hana, point the URLs at `http://127.0.0.1:<port>`.
+- **`GET /api/ecosystem-status`** reports whether tanuki and kame are up. It probes each sibling's health endpoint in parallel on every request (default `/api/health`, timeout default 1.5 s) and always returns 200: `{ siblings: { tanuki: { url, link, up }, kame: { url, link, up } } }`. Configure with `TANUKI_URL`, `KAME_URL` (defaults `http://tanuki.hana-server`, `http://kame.hana-server`), optional `TANUKI_HEALTH_PATH` / `KAME_HEALTH_PATH` and `ECOSYSTEM_PROBE_TIMEOUT_MS`. On hana, point the probe URLs at `http://127.0.0.1:<port>`; the bar's links use `TANUKI_LINK_URL` / `KAME_LINK_URL` (default the hana-server names) so they open correctly from the LAN or Tailscale, and are usable before the first poll returns.
 - API test setup (`pnpm --filter @risu/api test`).
 
 ### Fixed

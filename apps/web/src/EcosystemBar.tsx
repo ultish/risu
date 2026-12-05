@@ -3,6 +3,10 @@ import { type EcosystemSibling, fetchEcosystemStatus } from "./api";
 
 const POLL_MS = 30_000;
 const SIBLINGS = ["tanuki", "kame"] as const;
+const DEFAULT_LINKS: Record<(typeof SIBLINGS)[number], string> = {
+  tanuki: "http://tanuki.hana-server",
+  kame: "http://kame.hana-server",
+};
 type Siblings = Record<(typeof SIBLINGS)[number], EcosystemSibling>;
 
 type Dot = "up" | "down" | "unknown";
@@ -64,7 +68,7 @@ export function EcosystemBar() {
             <Item
               key={name}
               name={name}
-              href={s?.url}
+              href={s?.link ?? DEFAULT_LINKS[name]}
               dot={s ? (s.up ? "up" : "down") : "unknown"}
             />
           );

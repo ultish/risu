@@ -1,3 +1,5 @@
+import { Hono } from "hono";
+
 const SIBLINGS = ["tanuki", "kame"] as const;
 const DEFAULT_URLS = {
   tanuki: "http://tanuki.hana-server",
@@ -7,7 +9,10 @@ const DEFAULT_HEALTH_PATH = "/api/health";
 const DEFAULT_TIMEOUT_MS = 1500;
 
 export type SiblingStatus = {
+  /** Server-side probe base (may be loopback). */
   url: string;
+  /** Browser-facing URL for the nav link. */
+  link: string;
   up: boolean;
 };
 
@@ -41,8 +46,16 @@ export async function probeEcosystem(env: Env = process.env): Promise<EcosystemS
       const key = name.toUpperCase();
       const url = env[`${key}_URL`]?.trim() || DEFAULT_URLS[name];
       const path = env[`${key}_HEALTH_PATH`]?.trim() || DEFAULT_HEALTH_PATH;
-      return [name, { url, up: await probe(url, path, ms) }];
+      const link = env[`${key}_LINK_URL`]?.trim() || DEFAULT_URLS[name];
+      return [name, { url, link, up: await probe(url, path, ms) }];
     }),
   );
   return { siblings: Object.fromEntries(entries) as EcosystemStatus["siblings"] };
+}
+
+/** The route as its own app so it can be served by index.ts and exercised without the DB. */
+export function createEcosystemApp(env: Env = process.env) {
+  const app = new Hono();
+  app.get("/api/ecosystem-status", async (c) => c.json(await probeEcosystem(env)));
+  return app;
 }
