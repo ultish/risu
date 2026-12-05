@@ -46,6 +46,7 @@ import { cors } from "hono/cors";
 import fs from "node:fs";
 import path from "node:path";
 import { getDbPath, openDb } from "./db.js";
+import { createEcosystemApp } from "./ecosystem.js";
 import { registerExportRoutes } from "./routes/export.js";
 import {
   loadFxHistory,
@@ -126,6 +127,8 @@ app.get("/api/health", (c) =>
     yahoo: getYahooStatus(db),
   }),
 );
+
+app.route("/", createEcosystemApp());
 
 /** Yahoo cool-down / rate-limit status for the UI badge (no network call). */
 app.get("/api/yahoo/status", (c) => c.json(getYahooStatus(db)));

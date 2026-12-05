@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { EcosystemBar } from "./EcosystemBar";
 import { importYahooPayload } from "./api";
 import "./index.css";
 
@@ -104,6 +105,7 @@ printRisuHelp();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <EcosystemBar />
     <App />
   </StrictMode>,
 );
