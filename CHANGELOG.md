@@ -8,6 +8,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ## [Unreleased]
 
 ### Added
+- **Top nav bar** above the app header: Risu branding plus links to risu, tanuki and kame, with an up (green) / down (red) / unknown (grey) dot beside each sibling, driven by `/api/ecosystem-status` and refreshed every 30 s after page load. Link targets are the `url` the endpoint returns. If the endpoint fails or a sibling is not configured, the nav still renders with grey dots and the rest of the app is unaffected. It calls only Risu's own API, never Yahoo. Dev: the Vite `/api` proxy target can be set with `RISU_API_URL` (default `http://localhost:8787`).
 - **`GET /api/ecosystem-status`** reports whether the sibling apps tanuki and kame are up, for the coming ecosystem nav bar. It probes each sibling's health endpoint in parallel on every request (no background polling) with a short timeout (default 2 s) and always returns 200: `{ siblings: { tanuki: { configured, url, up }, kame: {...} } }`. Siblings that are down or slow report `up: false`; a sibling whose URL is not set reports `configured: false` and is never probed, so Risu works unchanged with siblings absent. Configure with env vars `TANUKI_URL`, `KAME_URL`, optional `TANUKI_HEALTH_PATH` / `KAME_HEALTH_PATH` (default `/api/health`) and `ECOSYSTEM_PROBE_TIMEOUT_MS`.
 
 ### Fixed
