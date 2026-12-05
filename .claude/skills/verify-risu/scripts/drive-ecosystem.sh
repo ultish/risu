@@ -43,8 +43,9 @@ check unset "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&
 [ ! -s "$W/stub.log" ] || { echo "stub was probed"; exit 1; }
 
 # 4. docs
+UNREL="$(sed -n '/^## \[Unreleased\]/,/^## \[0/p' "$ROOT/CHANGELOG.md")"
 for v in TANUKI_URL KAME_URL TANUKI_HEALTH_PATH KAME_HEALTH_PATH ECOSYSTEM_PROBE_TIMEOUT_MS; do
   grep -q "$v" "$ROOT/README.md" || { echo "README missing $v"; exit 1; }
-  sed -n '/^## \[Unreleased\]/,/^## \[0/p' "$ROOT/CHANGELOG.md" | grep -q "$v" || { echo "CHANGELOG missing $v"; exit 1; }
+  grep -q "$v" <<<"$UNREL" || { echo "CHANGELOG missing $v"; exit 1; }
 done
 echo "ecosystem-status: all scenarios pass"
