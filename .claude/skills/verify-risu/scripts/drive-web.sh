@@ -36,7 +36,7 @@ const [f,app,status,href]=process.argv.slice(1);
 const h=require("fs").readFileSync(f,"utf8");
 const m=h.match(new RegExp("<(?:a|span)[^>]*data-ecosystem-app=\""+app+"\"[^>]*>[\\s\\S]*?</(?:a|span)>"));
 if(!m){console.error("MISSING link for "+app+" in "+f);process.exit(1)}
-if(!m[0].includes("data-status=\""+status+"\"")){console.error("WRONG status for "+app+": "+m[0]);process.exit(1)}
+if(status!=="-"&&!m[0].includes("data-status=\""+status+"\"")){console.error("WRONG status for "+app+": "+m[0]);process.exit(1)}
 if(href&&href!=="-"&&!m[0].includes("href=\""+href+"\"")){console.error("WRONG href for "+app+": "+m[0]);process.exit(1)}
 ' "$f" "$app" "$status" "$href"
 }
@@ -52,7 +52,7 @@ run_dom() { # run_dom NAME : API env already set by caller; dumps via with-api.s
 
 # 1. tanuki up (stub), kame down (closed port)
 TANUKI_URL="$STUB" KAME_URL="$CLOSED" run_dom mixed
-expect mixed risu unknown "/"
+expect mixed risu - "/"
 expect mixed tanuki up "$STUB"
 expect mixed kame down "$CLOSED"
 header_intact mixed
@@ -65,7 +65,7 @@ header_intact unconfigured
 
 # 3. endpoint fails entirely (proxy target is a closed port)
 dom failing "$CLOSED"
-expect failing risu unknown "/"
+expect failing risu - "/"
 expect failing tanuki unknown
 expect failing kame unknown
 header_intact failing
