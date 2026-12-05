@@ -22,7 +22,7 @@ The script starts a stub sibling (200 on `/api/health`, hangs on `/slow`), start
 
 1. Both URLs at the stub: status 200, body `siblings.tanuki` and `siblings.kame` each `{url:<stub url>, up:true}`.
 2. `TANUKI_URL` at a closed port and `KAME_HEALTH_PATH=/slow`: status 200, returned within 4 s, both `up:false`.
-3. `TANUKI_URL` unset and `KAME_URL` empty: status 200, both `up:false` with the default hana-server URL, and the stub saw no request.
+3. `TANUKI_URL` unset and `KAME_URL` empty: status 200, each reporting the default hana-server URL (`up` depends on whether that name resolves where you run), and the stub saw no request.
 4. `/api/health` still returns 200 in every scenario.
 
 Response shape: `{"siblings":{"tanuki":{"url":string,"up":bool},"kame":{...}}}`.

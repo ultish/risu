@@ -39,7 +39,7 @@ echo "scenario 2 total incl. API startup: ${ELAPSED}s"
 env -u TANUKI_URL KAME_URL="" "$HERE/with-api.sh" bash -c "
   curl -sf \$API/api/ecosystem-status -o '$EV/unset.json'
   curl -sf \$API/api/health >/dev/null"
-check unset "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.up===false&&/^http:\/\/(tanuki|kame)\.hana-server$/.test(s.url)})"
+check unset "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&/^http:\/\/(tanuki|kame)\.hana-server$/.test(s.url)})"
 [ ! -s "$W/stub.log" ] || { echo "stub was probed"; exit 1; }
 
 # 4. docs
