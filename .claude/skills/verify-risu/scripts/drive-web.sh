@@ -78,5 +78,6 @@ if grep -v '^/api/health$' "$W/stub.log" | grep -q .; then echo "stub saw unexpe
 (cd "$ROOT" && pnpm --filter @risu/web test)
 
 # 6. changelog
-sed -n '/^## \[Unreleased\]/,/^## \[0/p' "$ROOT/CHANGELOG.md" | grep -qi "nav bar" || { echo "CHANGELOG [Unreleased] does not mention the nav bar"; exit 1; }
+UNREL="$(sed -n '/^## \[Unreleased\]/,/^## \[0/p' "$ROOT/CHANGELOG.md")"
+grep -qi "nav bar" <<<"$UNREL" || { echo "CHANGELOG [Unreleased] does not mention the nav bar"; exit 1; }
 echo "risu-web: all scenarios pass"
