@@ -28,8 +28,8 @@ describe("probeEcosystem", () => {
   it("reports configured siblings answering 200 as up, using /api/health by default", async () => {
     hits.length = 0;
     const r = await probeEcosystem({ TANUKI_URL: base, KAME_URL: `${base}/` });
-    expect(r.siblings.tanuki).toEqual({ configured: true, url: base, up: true });
-    expect(r.siblings.kame).toEqual({ configured: true, url: `${base}/`, up: true });
+    expect(r.siblings.tanuki).toMatchObject({ url: base, up: true });
+    expect(r.siblings.kame).toMatchObject({ url: `${base}/`, up: true });
     expect(hits).toEqual(["/api/health", "/api/health"]);
   });
 
@@ -52,21 +52,53 @@ describe("probeEcosystem", () => {
       KAME_HEALTH_PATH: "/slow",
       ECOSYSTEM_PROBE_TIMEOUT_MS: "300",
     });
-    expect(r.siblings.tanuki).toEqual({ configured: true, url: "http://127.0.0.1:1", up: false });
+    expect(r.siblings.tanuki).toMatchObject({ url: "http://127.0.0.1:1", up: false });
     expect(r.siblings.kame.up).toBe(false);
     expect(Date.now() - t0).toBeLessThan(1500);
   });
 
-  it("does not probe unset or blank siblings", async () => {
-    hits.length = 0;
-    const r = await probeEcosystem({ KAME_URL: "  " });
-    expect(r.siblings.tanuki).toEqual({ configured: false, url: null, up: false });
-    expect(r.siblings.kame).toEqual({ configured: false, url: null, up: false });
-    expect(hits).toEqual([]);
+  it("falls back to the hana-server default URL when unset or blank", async () => {
+    const r = await probeEcosystem({ KAME_URL: "  ", ECOSYSTEM_PROBE_TIMEOUT_MS: "50" });
+    expect(r.siblings.tanuki.url).toBe("http://tanuki.hana-server");
+    expect(r.siblings.kame.url).toBe("http://kame.hana-server");
   });
 
   it("treats a malformed URL as down without throwing", async () => {
     const r = await probeEcosystem({ TANUKI_URL: "not a url" });
-    expect(r.siblings.tanuki).toEqual({ configured: true, url: "not a url", up: false });
+    expect(r.siblings.tanuki).toMatchObject({ url: "not a url", up: false });
+  });
+});
+
+describe("GET /api/ecosystem-status", () => {
+  it("answers 200 over the route with one sibling up and one down", async () => {
+    const { createEcosystemApp } = await import("./ecosystem.js");
+    const app = createEcosystemApp({
+      TANUKI_URL: base,
+      KAME_URL: "http://127.0.0.1:1",
+      ECOSYSTEM_PROBE_TIMEOUT_MS: "500",
+    });
+    const res = await app.request("/api/ecosystem-status");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.siblings.tanuki).toMatchObject({ up: true });
+    expect(body.siblings.kame).toMatchObject({ up: false });
+  });
+});
+
+describe("link URL", () => {
+  it("defaults to the hana-server name even when the probe URL is loopback", async () => {
+    const r = await probeEcosystem({ TANUKI_URL: "http://127.0.0.1:1", ECOSYSTEM_PROBE_TIMEOUT_MS: "50" });
+    expect(r.siblings.tanuki.url).toBe("http://127.0.0.1:1");
+    expect(r.siblings.tanuki.link).toBe("http://tanuki.hana-server");
+  });
+  it("uses TANUKI_LINK_URL / KAME_LINK_URL when set", async () => {
+    const r = await probeEcosystem({
+      TANUKI_URL: "http://127.0.0.1:1",
+      TANUKI_LINK_URL: "http://hana-server.taile9bee4.ts.net:8790",
+      KAME_URL: "http://127.0.0.1:1",
+      ECOSYSTEM_PROBE_TIMEOUT_MS: "50",
+    });
+    expect(r.siblings.tanuki.link).toBe("http://hana-server.taile9bee4.ts.net:8790");
+    expect(r.siblings.kame.link).toBe("http://kame.hana-server");
   });
 });

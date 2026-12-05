@@ -5,26 +5,32 @@ export const ECOSYSTEM_POLL_MS = 30_000;
 const SIBLINGS = ["tanuki", "kame"] as const;
 type Sibling = (typeof SIBLINGS)[number];
 type DotState = "up" | "down" | "unknown";
-type Entry = { state: DotState; href: string | null };
+type Entry = { state: DotState; href: string };
 type Status = Record<Sibling, Entry>;
 
-const UNKNOWN: Status = {
-  tanuki: { state: "unknown", href: null },
-  kame: { state: "unknown", href: null },
+const DEFAULT_LINKS: Record<Sibling, string> = {
+  tanuki: "http://tanuki.hana-server",
+  kame: "http://kame.hana-server",
 };
 
-function parseEntry(raw: unknown): Entry {
-  if (typeof raw !== "object" || raw === null) return { state: "unknown", href: null };
-  const { configured, url, up } = raw as Record<string, unknown>;
-  const href = typeof url === "string" && url !== "" ? url : null;
-  if (configured !== true) return { state: "unknown", href };
-  return { state: up === true ? "up" : "down", href };
+const UNKNOWN: Status = {
+  tanuki: { state: "unknown", href: DEFAULT_LINKS.tanuki },
+  kame: { state: "unknown", href: DEFAULT_LINKS.kame },
+};
+
+function parseEntry(raw: unknown, name: Sibling): Entry {
+  const unknown: Entry = { state: "unknown", href: DEFAULT_LINKS[name] };
+  if (typeof raw !== "object" || raw === null) return unknown;
+  const { link, up } = raw as Record<string, unknown>;
+  const href = typeof link === "string" && link !== "" ? link : DEFAULT_LINKS[name];
+  if (typeof up !== "boolean") return { state: "unknown", href };
+  return { state: up ? "up" : "down", href };
 }
 
 function parseStatus(body: unknown): Status {
   const siblings = (body as { siblings?: Record<string, unknown> } | null)?.siblings;
   if (typeof siblings !== "object" || siblings === null) return UNKNOWN;
-  return { tanuki: parseEntry(siblings.tanuki), kame: parseEntry(siblings.kame) };
+  return { tanuki: parseEntry(siblings.tanuki, "tanuki"), kame: parseEntry(siblings.kame, "kame") };
 }
 
 async function fetchStatus(): Promise<Status> {
@@ -97,14 +103,10 @@ export function EcosystemNav() {
               <Dot state={state} name={name} />
             </>
           );
-          return href ? (
+          return (
             <a key={name} href={href} data-ecosystem-app={name} className={LINK_CLASS}>
               {inner}
             </a>
-          ) : (
-            <span key={name} data-ecosystem-app={name} className={`${LINK_CLASS} text-gray-500`}>
-              {inner}
-            </span>
           );
         })}
       </div>

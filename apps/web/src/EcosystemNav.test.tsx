@@ -6,11 +6,10 @@ import { EcosystemNav, ECOSYSTEM_POLL_MS } from "./EcosystemNav";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Sib = { configured: boolean; url: string | null; up: boolean };
+type Sib = { url: string; link: string; up: boolean };
 const body = (tanuki: Sib, kame: Sib) => ({ siblings: { tanuki, kame } });
-const UP = (url: string): Sib => ({ configured: true, url, up: true });
-const DOWN = (url: string): Sib => ({ configured: true, url, up: false });
-const NONE: Sib = { configured: false, url: null, up: false };
+const UP = (link: string): Sib => ({ url: "http://127.0.0.1:1", link, up: true });
+const DOWN = (link: string): Sib => ({ url: "http://127.0.0.1:1", link, up: false });
 
 const jsonResponse = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -47,7 +46,7 @@ afterEach(async () => {
 });
 
 describe("EcosystemNav", () => {
-  it("links risu, tanuki and kame using the urls from the endpoint, dotted by up/down", async () => {
+  it("links risu, tanuki and kame using the browser-facing link from the endpoint, not the probe url, dotted by up/down", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(body(UP("http://hana:8790"), DOWN("http://hana:8791"))),
     );
@@ -84,13 +83,12 @@ describe("EcosystemNav", () => {
     expect(dot("kame")).toBe("unknown");
   });
 
-  it("treats a sibling that is not configured as unknown, with no link target", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(NONE, UP("http://hana:8791"))));
+  it("links the default hana-server names while the status is unknown", async () => {
+    fetchMock.mockRejectedValue(new Error("down"));
     await mount();
 
-    expect(dot("tanuki")).toBe("unknown");
-    expect(link("tanuki").getAttribute("href")).toBeNull();
-    expect(dot("kame")).toBe("up");
+    expect(link("tanuki").getAttribute("href")).toBe("http://tanuki.hana-server");
+    expect(link("kame").getAttribute("href")).toBe("http://kame.hana-server");
   });
 
   it("renders the nav immediately, before the status request settles", async () => {
@@ -133,7 +131,7 @@ describe("EcosystemNav", () => {
   });
 
   it("stops polling after unmount", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(NONE, NONE)));
+    fetchMock.mockResolvedValue(jsonResponse(body(DOWN("http://a"), DOWN("http://b"))));
     await mount();
     await act(async () => root.unmount());
     const calls = fetchMock.mock.calls.length;

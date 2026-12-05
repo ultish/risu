@@ -158,9 +158,10 @@ Outside this repo, `<your prod folder>/` holds two helper scripts for running Ri
 |----------|---------|
 | `YIELDS_DB_PATH` | Absolute path to SQLite file (default: `data/yields.db` relative to API cwd) |
 | `PORT` | API port (default `8787`) |
-| `TANUKI_URL`, `KAME_URL` | Optional base URLs of the sibling apps (e.g. `http://127.0.0.1:8790`). `GET /api/ecosystem-status` probes each, once per request, and reports `up` true/false. Unset or empty means "not configured": no probe, no error. |
+| `TANUKI_URL`, `KAME_URL` | Base URLs of the sibling apps (defaults `http://tanuki.hana-server`, `http://kame.hana-server`; e.g. `http://127.0.0.1:8790`). `GET /api/ecosystem-status` probes each, once per request, and reports `up` true/false. Unset or empty uses the default. |
+| `TANUKI_LINK_URL`, `KAME_LINK_URL` | URL the nav bar link opens **in the browser** (default `http://tanuki.hana-server` / `http://kame.hana-server`). Separate from `*_URL` because the probe runs on the server (loopback is fine there) but a link to `127.0.0.1` would point at the viewer's own machine. For Tailscale use `http://hana-server.taile9bee4.ts.net:<port>`. |
 | `TANUKI_HEALTH_PATH`, `KAME_HEALTH_PATH` | Health path probed on each sibling (default `/api/health`). |
-| `ECOSYSTEM_PROBE_TIMEOUT_MS` | Per-sibling probe timeout in ms (default `2000`). Probes run in parallel, so the endpoint answers within about this long even when siblings are down. |
+| `ECOSYSTEM_PROBE_TIMEOUT_MS` | Per-sibling probe timeout in ms (default `1500`). Probes run in parallel, so the endpoint answers within about this long even when siblings are down. |
 
 ---
 

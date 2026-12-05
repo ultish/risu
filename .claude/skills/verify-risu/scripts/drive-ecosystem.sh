@@ -23,23 +23,23 @@ if(!ok){console.error('MISMATCH $1',JSON.stringify(b));process.exit(1)}"
 env TANUKI_URL="$STUB" KAME_URL="$STUB" "$HERE/with-api.sh" bash -c "
   curl -sf \$API/api/ecosystem-status -o '$EV/up.json'
   curl -sf \$API/api/health >/dev/null"
-check up "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.configured===true&&s.up===true&&s.url==='$STUB'})"
+check up "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.up===true&&s.url==='$STUB'})"
 
 # 2. unreachable and slow
 START=$(date +%s)
 env TANUKI_URL="$CLOSED" KAME_URL="$STUB" KAME_HEALTH_PATH=/slow "$HERE/with-api.sh" bash -c "
   curl -sf -m 8 \$API/api/ecosystem-status -o '$EV/down.json'
   curl -sf \$API/api/health >/dev/null"
-check down "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.configured===true&&s.up===false})"
+check down "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.up===false})"
 ELAPSED=$(( $(date +%s) - START ))
 echo "scenario 2 total incl. API startup: ${ELAPSED}s"
 
-# 3. unset / empty: no probe
+# 3. unset / empty: default hana-server URL (not the stub)
 : > "$W/stub.log"
 env -u TANUKI_URL KAME_URL="" "$HERE/with-api.sh" bash -c "
   curl -sf \$API/api/ecosystem-status -o '$EV/unset.json'
   curl -sf \$API/api/health >/dev/null"
-check unset "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&s.configured===false&&s.up===false&&s.url===null})"
+check unset "return ['tanuki','kame'].every(k=>{const s=b.siblings[k];return s&&/^http:\/\/(tanuki|kame)\.hana-server$/.test(s.url)})"
 [ ! -s "$W/stub.log" ] || { echo "stub was probed"; exit 1; }
 
 # 4. docs
