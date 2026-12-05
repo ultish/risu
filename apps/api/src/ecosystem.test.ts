@@ -1,0 +1,72 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { probeEcosystem } from "./ecosystem.js";
+
+let server: http.Server;
+let base: string;
+const hits: string[] = [];
+
+beforeAll(async () => {
+  server = http.createServer((req, res) => {
+    hits.push(req.url ?? "");
+    if (req.url === "/slow") return;
+    if (req.url === "/broken") {
+      res.statusCode = 500;
+    }
+    res.end("{}");
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+describe("probeEcosystem", () => {
+  it("reports configured siblings answering 200 as up, using /api/health by default", async () => {
+    hits.length = 0;
+    const r = await probeEcosystem({ TANUKI_URL: base, KAME_URL: `${base}/` });
+    expect(r.siblings.tanuki).toEqual({ configured: true, url: base, up: true });
+    expect(r.siblings.kame).toEqual({ configured: true, url: `${base}/`, up: true });
+    expect(hits).toEqual(["/api/health", "/api/health"]);
+  });
+
+  it("honours the health path override and treats non-2xx as down", async () => {
+    const r = await probeEcosystem({
+      TANUKI_URL: base,
+      TANUKI_HEALTH_PATH: "/broken",
+      KAME_URL: base,
+      KAME_HEALTH_PATH: "ok",
+    });
+    expect(r.siblings.tanuki.up).toBe(false);
+    expect(r.siblings.kame.up).toBe(true);
+  });
+
+  it("reports unreachable and slow siblings as down within the timeout", async () => {
+    const t0 = Date.now();
+    const r = await probeEcosystem({
+      TANUKI_URL: "http://127.0.0.1:1",
+      KAME_URL: base,
+      KAME_HEALTH_PATH: "/slow",
+      ECOSYSTEM_PROBE_TIMEOUT_MS: "300",
+    });
+    expect(r.siblings.tanuki).toEqual({ configured: true, url: "http://127.0.0.1:1", up: false });
+    expect(r.siblings.kame.up).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(1500);
+  });
+
+  it("does not probe unset or blank siblings", async () => {
+    hits.length = 0;
+    const r = await probeEcosystem({ KAME_URL: "  " });
+    expect(r.siblings.tanuki).toEqual({ configured: false, url: null, up: false });
+    expect(r.siblings.kame).toEqual({ configured: false, url: null, up: false });
+    expect(hits).toEqual([]);
+  });
+
+  it("treats a malformed URL as down without throwing", async () => {
+    const r = await probeEcosystem({ TANUKI_URL: "not a url" });
+    expect(r.siblings.tanuki).toEqual({ configured: true, url: "not a url", up: false });
+  });
+});

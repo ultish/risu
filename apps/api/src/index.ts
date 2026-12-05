@@ -1,4 +1,5 @@
 import "./env.js";
+import { probeEcosystem } from "./ecosystem.js";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
@@ -116,6 +117,8 @@ app.use(
     origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
   }),
 );
+
+app.get("/api/ecosystem-status", async (c) => c.json(await probeEcosystem()));
 
 app.get("/api/health", (c) =>
   c.json({

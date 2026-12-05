@@ -5,6 +5,8 @@ description: Drive the Risu API (Hono, apps/api) the way a client does, with cur
 
 # Verify Risu
 
+Needs Node 22 (`.nvmrc`) on PATH: better-sqlite3 is a native module and fails with NODE_MODULE_VERSION errors on other majors (fix: `prebuild-install` inside the package, or reinstall under Node 22).
+
 Surface: the HTTP API in `apps/api` (the web UI is separate). Features are listed in `features/README.md`.
 
 ## Launch
