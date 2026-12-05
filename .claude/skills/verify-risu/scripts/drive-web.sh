@@ -5,6 +5,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
 EV="${YAGURA_EVIDENCE:-$(mktemp -d)}"; mkdir -p "$EV"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+(cd "$ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm --filter @risu/core build >/dev/null)
 W="$(mktemp -d)"
 : > "$W/stub.log"
 node "$HERE/stub.mjs" "$W/stub.log" > "$W/stub.port" &
