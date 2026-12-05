@@ -1,87 +1,70 @@
-import { createServer, type Server } from "node:http";
+import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
-import { createEcosystemApp, loadSiblings } from "./ecosystem.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { probeEcosystem } from "./ecosystem.js";
 
-const servers: Server[] = [];
+let server: http.Server;
+let base: string;
+const hits: string[] = [];
 
-async function listen(handler: Parameters<typeof createServer>[1]): Promise<string> {
-  const s = createServer(handler);
-  servers.push(s);
-  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
-  return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
-}
-
-async function deadUrl(): Promise<string> {
-  const s = createServer();
-  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
-  const url = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
-  await new Promise((r) => s.close(r));
-  return url;
-}
-
-afterEach(async () => {
-  await Promise.all(servers.splice(0).map((s) => new Promise((r) => s.close(r))));
+beforeAll(async () => {
+  server = http.createServer((req, res) => {
+    hits.push(req.url ?? "");
+    if (req.url === "/slow") return;
+    if (req.url === "/broken") {
+      res.statusCode = 500;
+    }
+    res.end("{}");
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
 });
 
-describe("/api/ecosystem-status", () => {
-  it("reports a healthy sibling up and an unreachable one down", async () => {
-    const hits: string[] = [];
-    const up = await listen((req, res) => {
-      hits.push(`${req.method} ${req.url}`);
-      res.end('{"ok":true}');
-    });
-    const down = await deadUrl();
-    const app = createEcosystemApp({
-      siblings: [
-        { id: "tanuki", name: "tanuki", url: up },
-        { id: "kame", name: "kame", url: down },
-      ],
-    });
-    const res = await app.request("/api/ecosystem-status");
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.apps).toEqual([
-      { id: "tanuki", name: "tanuki", url: up, up: true },
-      { id: "kame", name: "kame", url: down, up: false },
-    ]);
-    expect(hits).toEqual(["GET /api/health"]);
+describe("probeEcosystem", () => {
+  it("reports configured siblings answering 200 as up, using /api/health by default", async () => {
+    hits.length = 0;
+    const r = await probeEcosystem({ TANUKI_URL: base, KAME_URL: `${base}/` });
+    expect(r.siblings.tanuki).toEqual({ url: base, up: true });
+    expect(r.siblings.kame).toEqual({ url: `${base}/`, up: true });
+    expect(hits).toEqual(["/api/health", "/api/health"]);
   });
 
-  it("treats a non-2xx health response as down", async () => {
-    const sick = await listen((_req, res) => {
-      res.statusCode = 503;
-      res.end("no");
+  it("honours the health path override and treats non-2xx as down", async () => {
+    const r = await probeEcosystem({
+      TANUKI_URL: base,
+      TANUKI_HEALTH_PATH: "/broken",
+      KAME_URL: base,
+      KAME_HEALTH_PATH: "ok",
     });
-    const app = createEcosystemApp({ siblings: [{ id: "a", name: "a", url: sick }] });
-    const body = await (await app.request("/api/ecosystem-status")).json();
-    expect(body.apps[0].up).toBe(false);
+    expect(r.siblings.tanuki.up).toBe(false);
+    expect(r.siblings.kame.up).toBe(true);
   });
 
-  it("marks a hanging sibling down within the timeout and still answers", async () => {
-    const hang = await listen(() => {});
-    const app = createEcosystemApp({
-      siblings: [{ id: "a", name: "a", url: hang }],
-      timeoutMs: 200,
+  it("reports unreachable and slow siblings as down within the timeout", async () => {
+    const t0 = Date.now();
+    const r = await probeEcosystem({
+      TANUKI_URL: "http://127.0.0.1:1",
+      KAME_URL: base,
+      KAME_HEALTH_PATH: "/slow",
+      ECOSYSTEM_PROBE_TIMEOUT_MS: "300",
     });
-    const t = Date.now();
-    const res = await app.request("/api/ecosystem-status");
-    expect(Date.now() - t).toBeLessThan(1500);
-    expect((await res.json()).apps[0].up).toBe(false);
+    expect(r.siblings.tanuki).toEqual({ url: "http://127.0.0.1:1", up: false });
+    expect(r.siblings.kame.up).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(1500);
   });
-});
 
-describe("loadSiblings", () => {
-  it("defaults to the hana-server names", () => {
-    expect(loadSiblings({}).map((s) => [s.id, s.url])).toEqual([
-      ["risu", "http://risu.hana-server"],
-      ["tanuki", "http://tanuki.hana-server"],
-      ["kame", "http://kame.hana-server"],
-    ]);
+  it("falls back to the hana-server default URL when unset or blank", async () => {
+    const r = await probeEcosystem({ KAME_URL: "  ", ECOSYSTEM_PROBE_TIMEOUT_MS: "50" });
+    expect(r.siblings.tanuki.url).toBe("http://tanuki.hana-server");
+    expect(r.siblings.kame.url).toBe("http://kame.hana-server");
   });
-  it("takes overrides from env and strips trailing slashes", () => {
-    const s = loadSiblings({ KAME_URL: "http://127.0.0.1:9000/", TANUKI_URL: "" });
-    expect(s.find((x) => x.id === "kame")?.url).toBe("http://127.0.0.1:9000");
-    expect(s.find((x) => x.id === "tanuki")?.url).toBe("http://tanuki.hana-server");
+
+  it("treats a malformed URL as down without throwing", async () => {
+    const r = await probeEcosystem({ TANUKI_URL: "not a url" });
+    expect(r.siblings.tanuki).toEqual({ url: "not a url", up: false });
   });
 });

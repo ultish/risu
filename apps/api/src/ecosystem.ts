@@ -1,44 +1,48 @@
-import { Hono } from "hono";
+const SIBLINGS = ["tanuki", "kame"] as const;
+const DEFAULT_URLS = {
+  tanuki: "http://tanuki.hana-server",
+  kame: "http://kame.hana-server",
+} as const;
+const DEFAULT_HEALTH_PATH = "/api/health";
+const DEFAULT_TIMEOUT_MS = 1500;
 
-export type Sibling = { id: string; name: string; url: string };
-export type SiblingStatus = Sibling & { up: boolean };
+export type SiblingStatus = {
+  url: string;
+  up: boolean;
+};
 
-const DEFAULTS: Sibling[] = [
-  { id: "risu", name: "risu", url: "http://risu.hana-server" },
-  { id: "tanuki", name: "tanuki", url: "http://tanuki.hana-server" },
-  { id: "kame", name: "kame", url: "http://kame.hana-server" },
-];
+export type EcosystemStatus = {
+  siblings: Record<(typeof SIBLINGS)[number], SiblingStatus>;
+};
 
-/** Base URLs come from RISU_URL / TANUKI_URL / KAME_URL; blank falls back to the default. */
-export function loadSiblings(env: NodeJS.ProcessEnv = process.env): Sibling[] {
-  return DEFAULTS.map((s) => {
-    const raw = env[`${s.id.toUpperCase()}_URL`]?.trim();
-    return { ...s, url: (raw || s.url).replace(/\/+$/, "") };
-  });
+type Env = Record<string, string | undefined>;
+
+function timeoutMs(env: Env): number {
+  const n = Number(env.ECOSYSTEM_PROBE_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TIMEOUT_MS;
 }
 
-async function probe(s: Sibling, timeoutMs: number): Promise<SiblingStatus> {
+async function probe(base: string, path: string, ms: number): Promise<boolean> {
   try {
-    const res = await fetch(`${s.url}/api/health`, {
-      method: "GET",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const url = `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(ms) });
     await res.body?.cancel();
-    return { ...s, up: res.ok };
+    return res.ok;
   } catch {
-    return { ...s, up: false };
+    return false;
   }
 }
 
-/** Read-only: GETs each sibling's /api/health; never throws, a down sibling is just `up: false`. */
-export function createEcosystemApp(opts: { siblings?: Sibling[]; timeoutMs?: number } = {}) {
-  const siblings = opts.siblings ?? loadSiblings();
-  const timeoutMs = opts.timeoutMs ?? 1500;
-  const app = new Hono();
-  app.get("/api/ecosystem-status", async (c) => {
-    const apps = await Promise.all(siblings.map((s) => probe(s, timeoutMs)));
-    c.header("Cache-Control", "no-store");
-    return c.json({ apps });
-  });
-  return app;
+/** Probes each configured sibling's health endpoint once, in parallel. Never throws. */
+export async function probeEcosystem(env: Env = process.env): Promise<EcosystemStatus> {
+  const ms = timeoutMs(env);
+  const entries = await Promise.all(
+    SIBLINGS.map(async (name): Promise<[string, SiblingStatus]> => {
+      const key = name.toUpperCase();
+      const url = env[`${key}_URL`]?.trim() || DEFAULT_URLS[name];
+      const path = env[`${key}_HEALTH_PATH`]?.trim() || DEFAULT_HEALTH_PATH;
+      return [name, { url, up: await probe(url, path, ms) }];
+    }),
+  );
+  return { siblings: Object.fromEntries(entries) as EcosystemStatus["siblings"] };
 }

@@ -1,18 +1,50 @@
 import { useEffect, useState } from "react";
-import { type EcosystemApp, fetchEcosystemStatus } from "./api";
+import { type EcosystemSibling, fetchEcosystemStatus } from "./api";
 
 const POLL_MS = 30_000;
-const CURRENT = "risu";
+const SIBLINGS = ["tanuki", "kame"] as const;
+type Siblings = Record<(typeof SIBLINGS)[number], EcosystemSibling>;
+
+type Dot = "up" | "down" | "unknown";
+
+function Item(props: { name: string; href?: string; dot: Dot; current?: boolean }) {
+  return (
+    <li>
+      <a
+        className="eco-link"
+        href={props.href}
+        aria-current={props.current ? "page" : undefined}
+      >
+        <span
+          className="eco-dot"
+          data-state={props.dot}
+          role="img"
+          aria-label={props.dot === "unknown" ? "checking" : props.dot}
+        />
+        {props.name}
+      </a>
+    </li>
+  );
+}
 
 export function EcosystemBar() {
-  const [apps, setApps] = useState<EcosystemApp[] | null>(null);
+  const [siblings, setSiblings] = useState<Siblings | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const poll = () =>
       fetchEcosystemStatus()
-        .then((r) => !cancelled && setApps(r.apps))
-        .catch(() => !cancelled && setApps((a) => a?.map((x) => ({ ...x, up: false })) ?? null));
+        .then((r) => !cancelled && setSiblings(r.siblings))
+        .catch(
+          () =>
+            !cancelled &&
+            setSiblings((s) =>
+              s && {
+                tanuki: { ...s.tanuki, up: false },
+                kame: { ...s.kame, up: false },
+              },
+            ),
+        );
     void poll();
     const id = window.setInterval(poll, POLL_MS);
     return () => {
@@ -25,25 +57,16 @@ export function EcosystemBar() {
     <nav className="eco-bar" aria-label="Hana apps">
       <span className="eco-brand">hana</span>
       <ul className="eco-links">
-        {(apps ?? [{ id: "risu", name: "risu", url: "/", up: true }, { id: "tanuki", name: "tanuki", url: "", up: false }, { id: "kame", name: "kame", url: "", up: false }].map((a) => ({ ...a, unknown: true }))).map((a) => {
-          const unknown = "unknown" in a;
-          const current = a.id === CURRENT;
+        <Item name="risu" href="/" dot="up" current />
+        {SIBLINGS.map((name) => {
+          const s = siblings?.[name];
           return (
-            <li key={a.id}>
-              <a
-                className="eco-link"
-                href={a.url || undefined}
-                aria-current={current ? "page" : undefined}
-              >
-                <span
-                  className="eco-dot"
-                  data-state={unknown ? "unknown" : a.up ? "up" : "down"}
-                  role="img"
-                  aria-label={unknown ? "checking" : a.up ? "up" : "down"}
-                />
-                {a.name}
-              </a>
-            </li>
+            <Item
+              key={name}
+              name={name}
+              href={s?.url}
+              dot={s ? (s.up ? "up" : "down") : "unknown"}
+            />
           );
         })}
       </ul>
