@@ -1241,11 +1241,3 @@ export async function deleteSavedValuation(id: number) {
 export function savedValuationCsvUrl(id: number) {
   return `${BASE}/api/valuations/${id}/csv`;
 }
-
-export type EcosystemSibling = { url: string; link: string; up: boolean };
-
-export async function fetchEcosystemStatus() {
-  return json<{ siblings: Record<"tanuki" | "kame", EcosystemSibling> }>(
-    await fetch(`${BASE}/api/ecosystem-status`),
-  );
-}

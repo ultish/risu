@@ -41,6 +41,7 @@ import { TaxEstimatePanel } from "./TaxEstimatePanel";
 import { TaxSettingsPanel } from "./TaxSettingsPanel";
 import { TickerPanel } from "./TickerPanel";
 import { ValuationsPanel } from "./ValuationsPanel";
+import { EcosystemNav } from "./EcosystemNav";
 
 /** Top-level nav — synced to `?tab=` for copyable links */
 const MAIN_TABS = [
@@ -1072,6 +1073,8 @@ export default function App() {
   }, [filterMeta]);
 
   return (
+    <>
+    <EcosystemNav />
     <div className="mx-auto min-h-screen max-w-6xl px-4 py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -2252,6 +2255,7 @@ export default function App() {
         }
       `}</style>
     </div>
+    </>
   );
 }
 
