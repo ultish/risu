@@ -52,9 +52,7 @@ afterEach(async () => {
 
 describe("EcosystemNav", () => {
   it("links risu, tanuki and kame on the hana-server names, dotted by up/down from the shared {risu,tanuki,kame} shape", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(body(UP, DOWN)),
-    );
+    fetchMock.mockImplementation(async () => jsonResponse(body(UP, DOWN)));
     await mount();
 
     expect(link("risu").getAttribute("href")).toBe("/");
@@ -110,13 +108,13 @@ describe("EcosystemNav", () => {
     await mount();
     expect(dot("tanuki")).toBe("unknown");
 
-    fetchMock.mockResolvedValue(jsonResponse(body(UP, DOWN)));
+    fetchMock.mockImplementation(async () => jsonResponse(body(UP, DOWN)));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS);
     });
     expect(dot("tanuki")).toBe("up");
 
-    fetchMock.mockResolvedValue(jsonResponse(body(DOWN, UP)));
+    fetchMock.mockImplementation(async () => jsonResponse(body(DOWN, UP)));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS);
     });
@@ -125,7 +123,7 @@ describe("EcosystemNav", () => {
   });
 
   it("only ever calls the same-origin /api/ecosystem-status and /api/ecosystem-links", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(UP, UP)));
+    fetchMock.mockImplementation(async () => jsonResponse(body(UP, UP)));
     await mount();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS * 2);
@@ -137,7 +135,7 @@ describe("EcosystemNav", () => {
   });
 
   it("stops polling after unmount", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(DOWN, DOWN)));
+    fetchMock.mockImplementation(async () => jsonResponse(body(DOWN, DOWN)));
     await mount();
     await act(async () => root.unmount());
     const calls = fetchMock.mock.calls.length;
