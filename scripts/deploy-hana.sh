@@ -15,6 +15,8 @@ HOST="${DEPLOY_HOST:-jimmy@hana-server}"
 REMOTE_APP="${DEPLOY_REMOTE_APP:-risu}"
 REMOTE_DATA="${DEPLOY_REMOTE_DATA:-risu-data}"
 PORT="${DEPLOY_PORT:-8788}"
+TANUKI_PORT="${DEPLOY_TANUKI_PORT:-8790}"
+KAME_PORT="${DEPLOY_KAME_PORT:-8791}"
 IMAGE="${DEPLOY_IMAGE:-localhost/risu:latest}"
 DRY_RUN=0
 
@@ -28,6 +30,8 @@ unit, start it on :${PORT}. SQLite lives in ~/${REMOTE_DATA}/risu.db.
 Env:
   DEPLOY_HOST          SSH target          (default: jimmy@hana-server)
   DEPLOY_PORT          host port           (default: 8788)
+  DEPLOY_TANUKI_PORT   tanuki host port    (default: 8790; probed at http://127.0.0.1:<port>)
+  DEPLOY_KAME_PORT     kame host port      (default: 8791; probed at http://127.0.0.1:<port>)
   DEPLOY_REMOTE_APP    remote source dir   (default: risu)
   DEPLOY_REMOTE_DATA   remote sqlite dir   (default: risu-data)
   DEPLOY_IMAGE         image tag           (default: localhost/risu:latest)
@@ -91,7 +95,7 @@ fi
 echo "==> build + start on ${HOST}"
 # shellcheck disable=SC2087
 ssh -o BatchMode=yes "$HOST" \
-  env PORT="$PORT" IMAGE="$IMAGE" REMOTE_APP="$REMOTE_APP" REMOTE_DATA="$REMOTE_DATA" \
+  env PORT="$PORT" TANUKI_PORT="$TANUKI_PORT" KAME_PORT="$KAME_PORT" IMAGE="$IMAGE" REMOTE_APP="$REMOTE_APP" REMOTE_DATA="$REMOTE_DATA" \
   bash -s <<'REMOTE'
 set -euo pipefail
 
@@ -121,6 +125,10 @@ Environment=HOST=0.0.0.0
 Environment=SERVE_WEB=1
 Environment=NODE_ENV=production
 Environment=WEB_DIST_PATH=/app/apps/web/dist
+# Nav-bar probes run inside the container, which cannot resolve *.hana-server: use loopback (Network=host).
+# Browser links stay on the *.hana-server names (fixed in the web app).
+Environment=TANUKI_URL=http://127.0.0.1:${TANUKI_PORT}
+Environment=KAME_URL=http://127.0.0.1:${KAME_PORT}
 
 [Service]
 Restart=always

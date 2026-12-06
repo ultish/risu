@@ -51,7 +51,7 @@ run_dom() { # run_dom NAME : API env already set by caller; dumps via with-api.s
   "$HERE/with-api.sh" bash -c "dom $1 \$API"
 }
 
-# 1. tanuki up (stub), kame down (closed port)
+# 1. tanuki up (stub), kame down (closed port), configured links
 TANUKI_URL="$STUB" KAME_URL="$CLOSED" TANUKI_LINK_URL="http://tanuki.example:8790" KAME_LINK_URL="http://kame.example:8791" run_dom mixed
 expect mixed risu - "/"
 expect mixed tanuki up "http://tanuki.example:8790"
