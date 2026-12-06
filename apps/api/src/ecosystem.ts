@@ -1,24 +1,16 @@
 import { Hono } from "hono";
 
 const SIBLINGS = ["tanuki", "kame"] as const;
+/** Probe defaults are hana's loopback ports: a container cannot resolve the *.hana-server LAN names. */
 const DEFAULT_URLS = {
-  tanuki: "http://tanuki.hana-server",
-  kame: "http://kame.hana-server",
+  tanuki: "http://127.0.0.1:8790",
+  kame: "http://127.0.0.1:8791",
 } as const;
 const DEFAULT_HEALTH_PATH = "/api/health";
 const DEFAULT_TIMEOUT_MS = 1500;
 
-export type SiblingStatus = {
-  /** Server-side probe base (may be loopback). */
-  url: string;
-  /** Browser-facing URL for the nav link. */
-  link: string;
-  up: boolean;
-};
-
-export type EcosystemStatus = {
-  siblings: Record<(typeof SIBLINGS)[number], SiblingStatus>;
-};
+/** Same shape as tanuki's and kame's /api/ecosystem-status. Risu answering means risu is up. */
+export type EcosystemStatus = Record<"risu" | (typeof SIBLINGS)[number], "up" | "down">;
 
 type Env = Record<string, string | undefined>;
 
@@ -38,19 +30,19 @@ async function probe(base: string, path: string, ms: number): Promise<boolean> {
   }
 }
 
-/** Probes each configured sibling's health endpoint once, in parallel. Never throws. */
+/** Probes each sibling's health endpoint once, in parallel. Never throws. */
 export async function probeEcosystem(env: Env = process.env): Promise<EcosystemStatus> {
   const ms = timeoutMs(env);
-  const entries = await Promise.all(
-    SIBLINGS.map(async (name): Promise<[string, SiblingStatus]> => {
+  const [tanuki, kame] = await Promise.all(
+    SIBLINGS.map((name) => {
       const key = name.toUpperCase();
       const url = env[`${key}_URL`]?.trim() || DEFAULT_URLS[name];
       const path = env[`${key}_HEALTH_PATH`]?.trim() || DEFAULT_HEALTH_PATH;
-      const link = env[`${key}_LINK_URL`]?.trim() || DEFAULT_URLS[name];
-      return [name, { url, link, up: await probe(url, path, ms) }];
+      return probe(url, path, ms);
     }),
   );
-  return { siblings: Object.fromEntries(entries) as EcosystemStatus["siblings"] };
+  const word = (up: boolean) => (up ? "up" : "down");
+  return { risu: "up", tanuki: word(tanuki), kame: word(kame) };
 }
 
 /** The route as its own app so it can be served by index.ts and exercised without the DB. */

@@ -33,7 +33,7 @@ SPAs own `/` and `/api`. Do not put them under path prefixes (`/risu/…`). Use 
 | Port | `8788` (8787 is crypto-tax) |
 | Quadlet | `~/.config/containers/systemd/risu.container` |
 | Live sqlite | `~/risu-data/risu.db` |
-| Env | `YIELDS_DB_PATH=/data/risu.db` `HOST=0.0.0.0` `PORT=8788` `SERVE_WEB=1` `Network=host` |
+| Env | `YIELDS_DB_PATH=/data/risu.db` `HOST=0.0.0.0` `PORT=8788` `SERVE_WEB=1` `Network=host` `TANUKI_URL=http://127.0.0.1:8790` `KAME_URL=http://127.0.0.1:8791` |
 | Backup timer | `risu-backup.timer` (daily, ~00:30 UTC) |
 | Hana spool | `~/risu-backups/` |
 | Mac archive | `~/Documents/Finances/risu-backups/` |
@@ -49,6 +49,10 @@ The old Mac Docker volume (`~/Documents/Finances/risu/db`) is **not** live anymo
 Do **not** `systemctl --user enable risu.service` — Quadlet units are generated; `enable` fails. `[Install] WantedBy=default.target` plus linger is enough. `daemon-reload` then `restart`.
 
 Build **on hana**. The Mac is ARM.
+
+## Nav-bar probes (tanuki, kame)
+
+`GET /api/ecosystem-status` runs **inside the container**, which cannot resolve `tanuki.hana-server` / `kame.hana-server` (those names exist only in the Mac's `/etc/hosts` and Caddy). With `Network=host`, `127.0.0.1:<port>` is hana itself, so the Quadlet sets `TANUKI_URL=http://127.0.0.1:8790` and `KAME_URL=http://127.0.0.1:8791`. `deploy-hana.sh` rewrites them on every deploy (override ports with `DEPLOY_TANUKI_PORT` / `DEPLOY_KAME_PORT`), and the same loopback URLs are the code defaults. The links in the bar always open `http://tanuki.hana-server` / `http://kame.hana-server` in the browser. Check: `curl -s http://127.0.0.1:8788/api/ecosystem-status` returns `{"risu":"up","tanuki":"up","kame":"up"}`.
 
 ## Caddy
 

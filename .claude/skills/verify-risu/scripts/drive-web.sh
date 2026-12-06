@@ -52,14 +52,14 @@ run_dom() { # run_dom NAME : API env already set by caller; dumps via with-api.s
 }
 
 # 1. tanuki up (stub), kame down (closed port)
-TANUKI_URL="$STUB" KAME_URL="$CLOSED" TANUKI_LINK_URL="http://tanuki.example:8790" KAME_LINK_URL="http://kame.example:8791" run_dom mixed
+TANUKI_URL="$STUB" KAME_URL="$CLOSED" run_dom mixed
 expect mixed risu - "/"
-expect mixed tanuki up "http://tanuki.example:8790"
-expect mixed kame down "http://kame.example:8791"
+expect mixed tanuki up "http://tanuki.hana-server"
+expect mixed kame down "http://kame.hana-server"
 header_intact mixed
 
 # 2. nothing set: default hana-server links (dots depend on whether those names resolve here)
-env -u TANUKI_URL -u KAME_URL -u TANUKI_LINK_URL -u KAME_LINK_URL "$HERE/with-api.sh" bash -c "dom unconfigured \$API"
+env -u TANUKI_URL -u KAME_URL "$HERE/with-api.sh" bash -c "dom unconfigured \$API"
 expect unconfigured tanuki - "http://tanuki.hana-server"
 expect unconfigured kame - "http://kame.hana-server"
 header_intact unconfigured

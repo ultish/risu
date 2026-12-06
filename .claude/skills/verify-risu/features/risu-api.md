@@ -10,8 +10,7 @@ A client (the ecosystem nav bar, later) calls `GET /api/ecosystem-status`. Confi
 
 | Variable | Meaning |
 |---|---|
-| `TANUKI_URL`, `KAME_URL` | Sibling base URL. Unset or empty uses `http://tanuki.hana-server` / `http://kame.hana-server`. |
-| `TANUKI_LINK_URL`, `KAME_LINK_URL` | Browser-facing link, default the hana-server name (independent of `*_URL`). |
+| `TANUKI_URL`, `KAME_URL` | Sibling **probe** base URL, used server-side. Unset or empty uses hana's loopback `http://127.0.0.1:8790` / `http://127.0.0.1:8791` (the `*.hana-server` names do not resolve inside the container). Browser links are not configured here: the web bar always links `*.hana-server`. |
 | `TANUKI_HEALTH_PATH`, `KAME_HEALTH_PATH` | Health path, default `/api/health`. |
 | `ECOSYSTEM_PROBE_TIMEOUT_MS` | Per-probe timeout, default 1500. |
 
@@ -21,12 +20,12 @@ A client (the ecosystem nav bar, later) calls `GET /api/ecosystem-status`. Confi
 
 The script starts a stub sibling (200 on `/api/health`, hangs on `/slow`), starts the API with `scripts/with-api.sh`, and checks with `curl -f`:
 
-1. Both URLs at the stub: status 200, body `siblings.tanuki` and `siblings.kame` each `{url:<stub url>, up:true}`.
-2. `TANUKI_URL` at a closed port and `KAME_HEALTH_PATH=/slow`: status 200, returned within 4 s, both `up:false`.
-3. `TANUKI_URL` unset and `KAME_URL` empty: status 200, each reporting the default hana-server URL (`up` depends on whether that name resolves where you run), and the stub saw no request.
+1. Both URLs at the stub: status 200, body exactly `{"risu":"up","tanuki":"up","kame":"up"}`.
+2. `TANUKI_URL` at a closed port and `KAME_HEALTH_PATH=/slow`: status 200, returned within 4 s, body exactly `{"risu":"up","tanuki":"down","kame":"down"}`.
+3. `TANUKI_URL` unset and `KAME_URL` empty: status 200, keys `risu,tanuki,kame` (`risu` up; siblings up/down depending on whether 8790/8791 answer where you run), and the stub saw no request.
 4. `/api/health` still returns 200 in every scenario.
 
-Response shape: `{"siblings":{"tanuki":{"url":string,"link":string,"up":bool},"kame":{...}}}`.
+Response shape (same as tanuki and kame): `{"risu":"up","tanuki":"up|down","kame":"up|down"}`.
 
 ## Gotchas
 

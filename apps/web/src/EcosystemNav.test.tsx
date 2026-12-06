@@ -6,10 +6,10 @@ import { EcosystemNav, ECOSYSTEM_POLL_MS } from "./EcosystemNav";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Sib = { url: string; link: string; up: boolean };
-const body = (tanuki: Sib, kame: Sib) => ({ siblings: { tanuki, kame } });
-const UP = (link: string): Sib => ({ url: "http://127.0.0.1:1", link, up: true });
-const DOWN = (link: string): Sib => ({ url: "http://127.0.0.1:1", link, up: false });
+type Dot = "up" | "down";
+const body = (tanuki: Dot, kame: Dot) => ({ risu: "up", tanuki, kame });
+const UP: Dot = "up";
+const DOWN: Dot = "down";
 
 const jsonResponse = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -46,15 +46,15 @@ afterEach(async () => {
 });
 
 describe("EcosystemNav", () => {
-  it("links risu, tanuki and kame using the browser-facing link from the endpoint, not the probe url, dotted by up/down", async () => {
+  it("links risu, tanuki and kame on the hana-server names, dotted by up/down from the shared {risu,tanuki,kame} shape", async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(body(UP("http://hana:8790"), DOWN("http://hana:8791"))),
+      jsonResponse(body(UP, DOWN)),
     );
     await mount();
 
     expect(link("risu").getAttribute("href")).toBe("/");
-    expect(link("tanuki").getAttribute("href")).toBe("http://hana:8790");
-    expect(link("kame").getAttribute("href")).toBe("http://hana:8791");
+    expect(link("tanuki").getAttribute("href")).toBe("http://tanuki.hana-server");
+    expect(link("kame").getAttribute("href")).toBe("http://kame.hana-server");
     expect(dot("tanuki")).toBe("up");
     expect(dot("kame")).toBe("down");
     expect(container.textContent).toContain("Risu");
@@ -105,13 +105,13 @@ describe("EcosystemNav", () => {
     await mount();
     expect(dot("tanuki")).toBe("unknown");
 
-    fetchMock.mockResolvedValue(jsonResponse(body(UP("http://hana:8790"), DOWN("http://hana:8791"))));
+    fetchMock.mockResolvedValue(jsonResponse(body(UP, DOWN)));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS);
     });
     expect(dot("tanuki")).toBe("up");
 
-    fetchMock.mockResolvedValue(jsonResponse(body(DOWN("http://hana:8790"), UP("http://hana:8791"))));
+    fetchMock.mockResolvedValue(jsonResponse(body(DOWN, UP)));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS);
     });
@@ -120,7 +120,7 @@ describe("EcosystemNav", () => {
   });
 
   it("only ever calls the same-origin /api/ecosystem-status", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(UP("http://hana:8790"), UP("http://hana:8791"))));
+    fetchMock.mockResolvedValue(jsonResponse(body(UP, UP)));
     await mount();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS * 2);
@@ -131,7 +131,7 @@ describe("EcosystemNav", () => {
   });
 
   it("stops polling after unmount", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(body(DOWN("http://a"), DOWN("http://b"))));
+    fetchMock.mockResolvedValue(jsonResponse(body(DOWN, DOWN)));
     await mount();
     await act(async () => root.unmount());
     const calls = fetchMock.mock.calls.length;

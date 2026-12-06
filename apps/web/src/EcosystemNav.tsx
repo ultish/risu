@@ -5,32 +5,23 @@ export const ECOSYSTEM_POLL_MS = 30_000;
 const SIBLINGS = ["tanuki", "kame"] as const;
 type Sibling = (typeof SIBLINGS)[number];
 type DotState = "up" | "down" | "unknown";
-type Entry = { state: DotState; href: string };
-type Status = Record<Sibling, Entry>;
+type Status = Record<Sibling, DotState>;
 
-const DEFAULT_LINKS: Record<Sibling, string> = {
+const LINKS: Record<Sibling, string> = {
   tanuki: "http://tanuki.hana-server",
   kame: "http://kame.hana-server",
 };
 
-const UNKNOWN: Status = {
-  tanuki: { state: "unknown", href: DEFAULT_LINKS.tanuki },
-  kame: { state: "unknown", href: DEFAULT_LINKS.kame },
-};
+const UNKNOWN: Status = { tanuki: "unknown", kame: "unknown" };
 
-function parseEntry(raw: unknown, name: Sibling): Entry {
-  const unknown: Entry = { state: "unknown", href: DEFAULT_LINKS[name] };
-  if (typeof raw !== "object" || raw === null) return unknown;
-  const { link, up } = raw as Record<string, unknown>;
-  const href = typeof link === "string" && link !== "" ? link : DEFAULT_LINKS[name];
-  if (typeof up !== "boolean") return { state: "unknown", href };
-  return { state: up ? "up" : "down", href };
+function parseDot(raw: unknown): DotState {
+  return raw === "up" || raw === "down" ? raw : "unknown";
 }
 
 function parseStatus(body: unknown): Status {
-  const siblings = (body as { siblings?: Record<string, unknown> } | null)?.siblings;
-  if (typeof siblings !== "object" || siblings === null) return UNKNOWN;
-  return { tanuki: parseEntry(siblings.tanuki, "tanuki"), kame: parseEntry(siblings.kame, "kame") };
+  if (typeof body !== "object" || body === null) return UNKNOWN;
+  const b = body as Record<string, unknown>;
+  return { tanuki: parseDot(b.tanuki), kame: parseDot(b.kame) };
 }
 
 async function fetchStatus(): Promise<Status> {
@@ -96,7 +87,7 @@ export function EcosystemNav() {
         </a>
         <span className="text-gray-700">|</span>
         {SIBLINGS.map((name) => {
-          const { state, href } = status[name];
+          const state = status[name];
           const inner = (
             <>
               {name}
@@ -104,7 +95,7 @@ export function EcosystemNav() {
             </>
           );
           return (
-            <a key={name} href={href} data-ecosystem-app={name} className={LINK_CLASS}>
+            <a key={name} href={LINKS[name]} data-ecosystem-app={name} className={LINK_CLASS}>
               {inner}
             </a>
           );
