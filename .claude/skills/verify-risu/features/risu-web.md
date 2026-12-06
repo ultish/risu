@@ -6,7 +6,7 @@
 
 ## How to get to it (user POV)
 
-Open the web app. The nav is the first thing on the page. Link targets for tanuki and kame are always `http://tanuki.hana-server` / `http://kame.hana-server` (never the probe URL), so they are usable before the first poll. Dots read the `tanuki` and `kame` keys of the endpoint. The risu link points at `/`. Status is fetched after first paint and refreshed every 30 s, only from the same-origin `/api/ecosystem-status` (never Yahoo or any other host).
+Open the web app. The nav is the first thing on the page. Link targets for tanuki and kame come from `GET /api/ecosystem-links` (`TANUKI_LINK_URL` / `KAME_LINK_URL`, e.g. a Tailscale host:port) and default to `http://tanuki.hana-server` / `http://kame.hana-server` (never the probe URL), so they are usable before the first poll. Dots read the `tanuki` and `kame` keys of the endpoint. The risu link points at `/`. Status is fetched after first paint and refreshed every 30 s, only from the same-origin `/api/ecosystem-status` (never Yahoo or any other host).
 
 Each nav entry is an element with `data-ecosystem-app="risu|tanuki|kame"` that contains a dot with `data-status="up|down|unknown"`.
 

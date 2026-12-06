@@ -7,7 +7,7 @@ type Sibling = (typeof SIBLINGS)[number];
 type DotState = "up" | "down" | "unknown";
 type Status = Record<Sibling, DotState>;
 
-const LINKS: Record<Sibling, string> = {
+const DEFAULT_LINKS: Record<Sibling, string> = {
   tanuki: "http://tanuki.hana-server",
   kame: "http://kame.hana-server",
 };
@@ -22,6 +22,26 @@ function parseStatus(body: unknown): Status {
   if (typeof body !== "object" || body === null) return UNKNOWN;
   const b = body as Record<string, unknown>;
   return { tanuki: parseDot(b.tanuki), kame: parseDot(b.kame) };
+}
+
+type Links = Record<Sibling, string>;
+
+function parseLinks(body: unknown): Links {
+  const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const pick = (name: Sibling) => {
+    const v = b[name];
+    return typeof v === "string" && /^https?:\/\//.test(v) ? v : DEFAULT_LINKS[name];
+  };
+  return { tanuki: pick("tanuki"), kame: pick("kame") };
+}
+
+async function fetchLinks(): Promise<Links> {
+  try {
+    const res = await fetch("/api/ecosystem-links");
+    return res.ok ? parseLinks(await res.json()) : DEFAULT_LINKS;
+  } catch {
+    return DEFAULT_LINKS;
+  }
 }
 
 async function fetchStatus(): Promise<Status> {
@@ -57,8 +77,13 @@ const LINK_CLASS = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 hover:
 export function EcosystemNav() {
   const [status, setStatus] = useState<Status>(UNKNOWN);
 
+  const [links, setLinks] = useState<Links>(DEFAULT_LINKS);
+
   useEffect(() => {
     let alive = true;
+    void fetchLinks().then((l) => {
+      if (alive) setLinks(l);
+    });
     const refresh = () =>
       void fetchStatus().then((s) => {
         if (alive) setStatus(s);
@@ -95,7 +120,7 @@ export function EcosystemNav() {
             </>
           );
           return (
-            <a key={name} href={LINKS[name]} data-ecosystem-app={name} className={LINK_CLASS}>
+            <a key={name} href={links[name]} data-ecosystem-app={name} className={LINK_CLASS}>
               {inner}
             </a>
           );

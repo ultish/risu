@@ -10,7 +10,8 @@ A client (the ecosystem nav bar, later) calls `GET /api/ecosystem-status`. Confi
 
 | Variable | Meaning |
 |---|---|
-| `TANUKI_URL`, `KAME_URL` | Sibling **probe** base URL, used server-side. Unset or empty uses hana's loopback `http://127.0.0.1:8790` / `http://127.0.0.1:8791` (the `*.hana-server` names do not resolve inside the container). Browser links are not configured here: the web bar always links `*.hana-server`. |
+| `TANUKI_URL`, `KAME_URL` | Sibling **probe** base URL, used server-side. Unset or empty uses hana's loopback `http://127.0.0.1:8790` / `http://127.0.0.1:8791` (the `*.hana-server` names do not resolve inside the container). Browser links are not configured here. |
+| `TANUKI_LINK_URL`, `KAME_LINK_URL` | Browser-facing link, served by `GET /api/ecosystem-links` as `{"tanuki":url,"kame":url}`; default `http://tanuki.hana-server` / `http://kame.hana-server`. Independent of `*_URL`. |
 | `TANUKI_HEALTH_PATH`, `KAME_HEALTH_PATH` | Health path, default `/api/health`. |
 | `ECOSYSTEM_PROBE_TIMEOUT_MS` | Per-probe timeout, default 1500. |
 

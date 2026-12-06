@@ -109,3 +109,26 @@ describe("GET /api/ecosystem-status", () => {
     expect(await res.json()).toEqual({ risu: "up", tanuki: "up", kame: "down" });
   });
 });
+
+describe("GET /api/ecosystem-links", () => {
+  it("defaults to the *.hana-server names", async () => {
+    const res = await createEcosystemApp({}).request("/api/ecosystem-links");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      tanuki: "http://tanuki.hana-server",
+      kame: "http://kame.hana-server",
+    });
+  });
+
+  it("uses TANUKI_LINK_URL / KAME_LINK_URL, e.g. Tailscale host:port, independent of the probe URL", async () => {
+    const app = createEcosystemApp({
+      TANUKI_URL: "http://127.0.0.1:8790",
+      TANUKI_LINK_URL: "http://hana-server.taile9bee4.ts.net:8790",
+      KAME_LINK_URL: "  ",
+    });
+    expect(await (await app.request("/api/ecosystem-links")).json()).toEqual({
+      tanuki: "http://hana-server.taile9bee4.ts.net:8790",
+      kame: "http://kame.hana-server",
+    });
+  });
+});

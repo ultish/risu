@@ -18,6 +18,11 @@ let container: HTMLElement;
 let root: Root;
 let fetchMock: ReturnType<typeof vi.fn>;
 
+const serve = (routes: { status: () => Promise<Response>; links: () => Promise<Response> }) =>
+  fetchMock.mockImplementation((url: string) =>
+    url === "/api/ecosystem-links" ? routes.links() : routes.status(),
+  );
+
 async function mount() {
   await act(async () => {
     root.render(<EcosystemNav />);
@@ -119,7 +124,7 @@ describe("EcosystemNav", () => {
     expect(dot("kame")).toBe("up");
   });
 
-  it("only ever calls the same-origin /api/ecosystem-status", async () => {
+  it("only ever calls the same-origin /api/ecosystem-status and /api/ecosystem-links", async () => {
     fetchMock.mockResolvedValue(jsonResponse(body(UP, UP)));
     await mount();
     await act(async () => {
@@ -127,7 +132,8 @@ describe("EcosystemNav", () => {
     });
 
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(3);
-    for (const [url] of fetchMock.mock.calls) expect(url).toBe("/api/ecosystem-status");
+    for (const [url] of fetchMock.mock.calls)
+      expect(["/api/ecosystem-status", "/api/ecosystem-links"]).toContain(url);
   });
 
   it("stops polling after unmount", async () => {
@@ -138,5 +144,36 @@ describe("EcosystemNav", () => {
     await vi.advanceTimersByTimeAsync(ECOSYSTEM_POLL_MS * 3);
     expect(fetchMock.mock.calls.length).toBe(calls);
     root = createRoot(container);
+  });
+
+  it("links the configured browser URLs from /api/ecosystem-links (e.g. Tailscale host:port) while dots follow the status", async () => {
+    serve({
+      status: () => Promise.resolve(jsonResponse(body(UP, DOWN))),
+      links: () =>
+        Promise.resolve(
+          jsonResponse({
+            tanuki: "http://hana-server.taile9bee4.ts.net:8790",
+            kame: "http://hana-server.taile9bee4.ts.net:8791",
+          }),
+        ),
+    });
+    await mount();
+
+    expect(link("tanuki").getAttribute("href")).toBe("http://hana-server.taile9bee4.ts.net:8790");
+    expect(link("kame").getAttribute("href")).toBe("http://hana-server.taile9bee4.ts.net:8791");
+    expect(dot("tanuki")).toBe("up");
+    expect(dot("kame")).toBe("down");
+  });
+
+  it("keeps the hana-server links when the links endpoint fails or returns junk, and dots still work", async () => {
+    serve({
+      status: () => Promise.resolve(jsonResponse(body(UP, UP))),
+      links: () => Promise.resolve(jsonResponse({ tanuki: "javascript:alert(1)", kame: 5 })),
+    });
+    await mount();
+
+    expect(link("tanuki").getAttribute("href")).toBe("http://tanuki.hana-server");
+    expect(link("kame").getAttribute("href")).toBe("http://kame.hana-server");
+    expect(dot("tanuki")).toBe("up");
   });
 });

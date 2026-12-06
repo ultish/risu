@@ -42,9 +42,15 @@ env -u TANUKI_URL KAME_URL="" "$HERE/with-api.sh" bash -c "
 check unset "return b.risu==='up'&&['tanuki','kame'].every(k=>b[k]==='up'||b[k]==='down')&&Object.keys(b).join()==='risu,tanuki,kame'"
 [ ! -s "$W/stub.log" ] || { echo "stub was probed"; exit 1; }
 
+# 3b. links endpoint: defaults, then configured (Tailscale-style) values
+env -u TANUKI_LINK_URL -u KAME_LINK_URL "$HERE/with-api.sh" bash -c "curl -sf \$API/api/ecosystem-links -o '$EV/links-default.json'"
+check links-default "return JSON.stringify(b)===JSON.stringify({tanuki:'http://tanuki.hana-server',kame:'http://kame.hana-server'})"
+env TANUKI_LINK_URL=http://ts.example:8790 KAME_LINK_URL=http://ts.example:8791 "$HERE/with-api.sh" bash -c "curl -sf \$API/api/ecosystem-links -o '$EV/links-set.json'"
+check links-set "return JSON.stringify(b)===JSON.stringify({tanuki:'http://ts.example:8790',kame:'http://ts.example:8791'})"
+
 # 4. docs
 UNREL="$(sed -n '/^## \[Unreleased\]/,/^## \[0/p' "$ROOT/CHANGELOG.md")"
-for v in TANUKI_URL KAME_URL 127.0.0.1:8790 127.0.0.1:8791 TANUKI_HEALTH_PATH KAME_HEALTH_PATH ECOSYSTEM_PROBE_TIMEOUT_MS; do
+for v in TANUKI_URL KAME_URL TANUKI_LINK_URL KAME_LINK_URL 127.0.0.1:8790 127.0.0.1:8791 TANUKI_HEALTH_PATH KAME_HEALTH_PATH ECOSYSTEM_PROBE_TIMEOUT_MS; do
   grep -q "$v" "$ROOT/README.md" || { echo "README missing $v"; exit 1; }
   grep -q "$v" <<<"$UNREL" || { echo "CHANGELOG missing $v"; exit 1; }
 done

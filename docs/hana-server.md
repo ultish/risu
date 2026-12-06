@@ -52,7 +52,7 @@ Build **on hana**. The Mac is ARM.
 
 ## Nav-bar probes (tanuki, kame)
 
-`GET /api/ecosystem-status` runs **inside the container**, which cannot resolve `tanuki.hana-server` / `kame.hana-server` (those names exist only in the Mac's `/etc/hosts` and Caddy). With `Network=host`, `127.0.0.1:<port>` is hana itself, so the Quadlet sets `TANUKI_URL=http://127.0.0.1:8790` and `KAME_URL=http://127.0.0.1:8791`. `deploy-hana.sh` rewrites them on every deploy (override ports with `DEPLOY_TANUKI_PORT` / `DEPLOY_KAME_PORT`), and the same loopback URLs are the code defaults. The links in the bar always open `http://tanuki.hana-server` / `http://kame.hana-server` in the browser. Check: `curl -s http://127.0.0.1:8788/api/ecosystem-status` returns `{"risu":"up","tanuki":"up","kame":"up"}`.
+`GET /api/ecosystem-status` runs **inside the container**, which cannot resolve `tanuki.hana-server` / `kame.hana-server` (those names exist only in the Mac's `/etc/hosts` and Caddy). With `Network=host`, `127.0.0.1:<port>` is hana itself, so the Quadlet sets `TANUKI_URL=http://127.0.0.1:8790` and `KAME_URL=http://127.0.0.1:8791`. `deploy-hana.sh` rewrites them on every deploy (override ports with `DEPLOY_TANUKI_PORT` / `DEPLOY_KAME_PORT`), and the same loopback URLs are the code defaults. The links in the bar open `http://tanuki.hana-server` / `http://kame.hana-server` in the browser by default; set `TANUKI_LINK_URL` / `KAME_LINK_URL` (served by `/api/ecosystem-links`) to use the Tailscale names, e.g. `http://hana-server.taile9bee4.ts.net:8790`. Probe and link URLs are separate on purpose. Check: `curl -s http://127.0.0.1:8788/api/ecosystem-status` returns `{"risu":"up","tanuki":"up","kame":"up"}`.
 
 ## Caddy
 

@@ -6,6 +6,11 @@ const DEFAULT_URLS = {
   tanuki: "http://127.0.0.1:8790",
   kame: "http://127.0.0.1:8791",
 } as const;
+/** Browser-facing link defaults: the LAN names Caddy serves. Never the loopback probe URLs. */
+const DEFAULT_LINKS = {
+  tanuki: "http://tanuki.hana-server",
+  kame: "http://kame.hana-server",
+} as const;
 const DEFAULT_HEALTH_PATH = "/api/health";
 const DEFAULT_TIMEOUT_MS = 1500;
 
@@ -45,9 +50,17 @@ export async function probeEcosystem(env: Env = process.env): Promise<EcosystemS
   return { risu: "up", tanuki: word(tanuki), kame: word(kame) };
 }
 
+/** Browser link per sibling (TANUKI_LINK_URL / KAME_LINK_URL), separate from the status shape. */
+export function ecosystemLinks(env: Env = process.env): Record<(typeof SIBLINGS)[number], string> {
+  const link = (name: (typeof SIBLINGS)[number]) =>
+    env[`${name.toUpperCase()}_LINK_URL`]?.trim() || DEFAULT_LINKS[name];
+  return { tanuki: link("tanuki"), kame: link("kame") };
+}
+
 /** The route as its own app so it can be served by index.ts and exercised without the DB. */
 export function createEcosystemApp(env: Env = process.env) {
   const app = new Hono();
   app.get("/api/ecosystem-status", async (c) => c.json(await probeEcosystem(env)));
+  app.get("/api/ecosystem-links", (c) => c.json(ecosystemLinks(env)));
   return app;
 }
