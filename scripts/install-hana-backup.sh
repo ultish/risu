@@ -36,13 +36,13 @@ if [[ ! -f "$HOME/.ssh/config" ]] || ! grep -q '^Host macbook$' "$HOME/.ssh/conf
   umask 077
   cat >>~/.ssh/config <<EOF
 Host macbook
-  HostName 192.168.50.160
+  HostName Jimmys-MacBook-Pro-16.local
   User jxhui
   IdentityFile ~/.ssh/id_ed25519_cryptotax
   IdentitiesOnly yes
   StrictHostKeyChecking accept-new
 
-Host 192.168.50.160 jimmys-macbook-pro-16 jimmys-macbook-pro-16.taile9bee4.ts.net 100.113.170.47
+Host Jimmys-MacBook-Pro-16.local jimmys-macbook-pro-16 jimmys-macbook-pro-16.taile9bee4.ts.net 100.113.170.47
   User jxhui
   IdentityFile ~/.ssh/id_ed25519_cryptotax
   IdentitiesOnly yes

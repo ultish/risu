@@ -2,7 +2,7 @@
 
 How this app is hosted on `jimmy@hana-server`, and the pattern to copy for the next one.
 
-Box: Ubuntu, **rootless Podman 5**, user `jimmy`, linger on. LAN `192.168.50.92`, Tailscale `100.86.84.22`. The Mac is `192.168.50.160` (`ssh macbook` from hana).
+Box: Ubuntu, **rootless Podman 5**, user `jimmy`, linger on. LAN `192.168.50.92`, Tailscale `100.86.84.22`. The Mac is `Jimmys-MacBook-Pro-16.local` (`ssh macbook` from hana).
 
 ## Shape
 
@@ -134,7 +134,7 @@ Never `ufw allow 80/tcp` with no `from`. App ports: Tailscale only, not LAN.
 
 Daily oneshot: Python `sqlite3.Connection.backup()` (WAL-safe) → hash-named `risu-YYYYMMDD-*.db` + `latest.db` → `rsync` to the Mac as `jxhui@macbook`. Unchanged hash = no new file. Mac asleep = keep spool, retry next day. No `--delete` on the Mac dir.
 
-SSH key: same as crypto-tax, `~/.ssh/id_ed25519_cryptotax` on hana, `Host macbook` → `192.168.50.160`.
+SSH key: same as crypto-tax, `~/.ssh/id_ed25519_cryptotax` on hana, `Host macbook` → `Jimmys-MacBook-Pro-16.local`.
 
 ## Next app on this box
 
