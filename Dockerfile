@@ -23,9 +23,17 @@ ENV YIELDS_DB_PATH=/data/risu.db
 ENV PORT=8787
 # API serves apps/web/dist when present (see apps/api/src/index.ts)
 ENV SERVE_WEB=1
+# Yahoo prices are fetched through headless Chromium (apps/api/src/yahooBrowserFetch.ts).
+# Installed from the deps stage so code changes reuse this layer.
+RUN --mount=type=bind,from=deps,source=/app,target=/deps \
+  cd /deps/apps/api && ./node_modules/.bin/playwright install --with-deps --only-shell chromium \
+  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app /app
+# Launching the browser fails the build if it is missing or does not match the playwright package.
 RUN mkdir -p /data \
- && test -f /app/apps/web/dist/index.html
+ && test -f /app/apps/web/dist/index.html \
+ && cd /app/apps/api \
+ && node -e "import('playwright').then((p) => p.chromium.launch()).then((b) => b.close())"
 VOLUME ["/data"]
 EXPOSE 8787
 WORKDIR /app/apps/api
