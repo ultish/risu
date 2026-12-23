@@ -126,18 +126,6 @@ docker compose up --build
 
 Open **http://localhost:8787**. DB on volume `yields-data` (`YIELDS_DB_PATH=/data/yields.db`).
 
-### hana-server (Podman + Caddy)
-
-crypto-tax already uses **:8787** on that box, so Risu listens on **localhost :8788**. The browser URL is **http://risu.hana-server/** (Caddy on :80).
-
-```bash
-./scripts/deploy-hana.sh
-```
-
-SQLite: `~/risu-data/risu.db` on hana. Daily backups: `~/Documents/Finances/risu-backups`.
-
-Full runbook (Caddy, DNS, UFW, next app): [docs/hana-server.md](docs/hana-server.md).
-
 ### Local deploy scripts
 
 Outside this repo, `<your prod folder>/` holds two helper scripts for running Risu as a standalone Docker container (separate from `docker compose up`):
@@ -158,8 +146,8 @@ Outside this repo, `<your prod folder>/` holds two helper scripts for running Ri
 |----------|---------|
 | `YIELDS_DB_PATH` | Absolute path to SQLite file (default: `data/yields.db` relative to API cwd) |
 | `PORT` | API port (default `8787`) |
-| `TANUKI_URL`, `KAME_URL` | **Probe** base URLs of the sibling apps, used server-side by `GET /api/ecosystem-status` (defaults `http://127.0.0.1:8790` and `http://127.0.0.1:8791`, hana's local ports). Do not use the `*.hana-server` names inside a container: they do not resolve there. Unset or empty uses the default. The deployed Quadlet sets them explicitly (`scripts/deploy-hana.sh`). |
-| `TANUKI_LINK_URL`, `KAME_LINK_URL` | **Link** URLs the nav bar opens **in the browser** (defaults `http://tanuki.hana-server`, `http://kame.hana-server`; for Tailscale use `http://hana-server.taile9bee4.ts.net:<port>`). Served by `GET /api/ecosystem-links`. Separate from the probe URLs because a link to `127.0.0.1` would point at the viewer's own machine. |
+| `TANUKI_URL`, `KAME_URL` | **Probe** base URLs of the sibling apps, used server-side by `GET /api/ecosystem-status` (defaults `http://127.0.0.1:8790` and `http://127.0.0.1:8791`). They must resolve from where the API runs, which inside a container can differ from your browser. Unset or empty uses the default. |
+| `TANUKI_LINK_URL`, `KAME_LINK_URL` | **Link** URLs the nav bar opens **in the browser** (defaults `http://tanuki.hana-server`, `http://kame.hana-server`). Served by `GET /api/ecosystem-links`. Separate from the probe URLs because a link to `127.0.0.1` would point at the viewer's own machine. |
 | `TANUKI_HEALTH_PATH`, `KAME_HEALTH_PATH` | Health path probed on each sibling (default `/api/health`). |
 | `ECOSYSTEM_PROBE_TIMEOUT_MS` | Per-sibling probe timeout in ms (default `1500`). Probes run in parallel, so the endpoint answers within about this long even when siblings are down. |
 
